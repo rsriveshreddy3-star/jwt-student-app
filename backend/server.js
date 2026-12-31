@@ -8,7 +8,7 @@ require("dotenv").config({ path: path.join(__dirname, ".env") });
 const app = express();
  
 app.use(cors({
-    origin: "http://localhost:5173"
+    origin: ["http://localhost:5173", "https://jwt-student-app-pi.vercel.app"],
 }));
 app.use(express.json());
  
