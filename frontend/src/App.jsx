@@ -4,30 +4,15 @@ import "./App.css";
 
 const API = "https://jwt-student-app-pt0q.onrender.com/api";
 
-const AVATAR_GRADIENTS = [
-  "linear-gradient(135deg, #ff6b6b, #feca57)",
-  "linear-gradient(135deg, #5f27cd, #48dbfb)",
-  "linear-gradient(135deg, #ff9ff3, #f368e0)",
-  "linear-gradient(135deg, #1dd1a1, #10ac84)",
-  "linear-gradient(135deg, #ff9f43, #ee5253)",
-  "linear-gradient(135deg, #54a0ff, #5f27cd)",
-];
-
 function getInitials(name = "") {
-  return name
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() || "")
-    .join("") || "?";
-}
-
-function getAvatarGradient(seed = "") {
-  let hash = 0;
-  for (let i = 0; i < seed.length; i++) {
-    hash = seed.charCodeAt(i) + ((hash << 5) - hash);
-  }
-  return AVATAR_GRADIENTS[Math.abs(hash) % AVATAR_GRADIENTS.length];
+  return (
+    name
+      .trim()
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((part) => part[0]?.toUpperCase() || "")
+      .join("") || "?"
+  );
 }
 
 function App() {
@@ -71,7 +56,6 @@ function App() {
     setLoadingLogin(true);
     setWakingServer(false);
 
-    // Helpful hint if Render free tier is waking up
     const wakeTimer = setTimeout(() => setWakingServer(true), 3500);
 
     try {
@@ -83,12 +67,12 @@ function App() {
       const receivedToken = response.data.token;
       localStorage.setItem("token", receivedToken);
       setToken(receivedToken);
-      showToast(`Welcome back, ${username}!`, "success");
+      showToast(`Welcome back, ${username}.`, "success");
 
       await fetchStudents(receivedToken);
     } catch (error) {
       showToast(
-        error.response?.data?.message || "Login failed. Check credentials.",
+        error.response?.data?.message || "Authentication failed. Check credentials.",
         "error"
       );
     } finally {
@@ -114,10 +98,10 @@ function App() {
         localStorage.removeItem("token");
         setToken("");
         setStudents([]);
-        showToast("Session expired. Please log in again.", "error");
+        showToast("Session expired. Please sign in again.", "error");
       } else {
         showToast(
-          error.response?.data?.message || "Unable to fetch students",
+          error.response?.data?.message || "Unable to fetch records.",
           "error"
         );
       }
@@ -126,16 +110,33 @@ function App() {
     }
   };
 
-  // Add a student
+  // Add a student (with duplicate prevention)
   const addStudent = async (e) => {
     e.preventDefault();
-    if (!name.trim() || !course.trim()) return;
-    setAddingStudent(true);
+    const trimmedName = name.trim();
+    const trimmedCourse = course.trim();
+    if (!trimmedName || !trimmedCourse) return;
 
+    // Prevent duplicate records (same name & course, case-insensitive)
+    const isDuplicate = students.some(
+      (s) =>
+        (s.name || "").trim().toLowerCase() === trimmedName.toLowerCase() &&
+        (s.course || "").trim().toLowerCase() === trimmedCourse.toLowerCase()
+    );
+
+    if (isDuplicate) {
+      showToast(
+        `Duplicate entry blocked: "${trimmedName}" is already enrolled in ${trimmedCourse}.`,
+        "error"
+      );
+      return;
+    }
+
+    setAddingStudent(true);
     try {
       await axios.post(
         `${API}/students`,
-        { name: name.trim(), course: course.trim() },
+        { name: trimmedName, course: trimmedCourse },
         {
           headers: {
             Authorization: `Bearer ${token}`,
@@ -145,11 +146,11 @@ function App() {
 
       setName("");
       setCourse("");
-      showToast("Student added successfully!", "success");
+      showToast("Student record added to registry.", "success");
       await fetchStudents();
     } catch (error) {
       showToast(
-        error.response?.data?.message || "Unable to add student",
+        error.response?.data?.message || "Unable to add student.",
         "error"
       );
     } finally {
@@ -168,12 +169,9 @@ function App() {
       });
 
       await fetchStudents();
-      showToast("Student removed.", "info");
+      showToast("Record removed from registry.", "info");
     } catch (error) {
-      showToast(
-        error.response?.data?.message || "Delete failed",
-        "error"
-      );
+      showToast(error.response?.data?.message || "Delete failed.", "error");
     } finally {
       setDeletingId(null);
     }
@@ -187,10 +185,9 @@ function App() {
     setUsername("");
     setPassword("");
     setSearchTerm("");
-    showToast("Logged out securely.", "info");
+    showToast("Signed out securely.", "info");
   };
 
-  // Derived stats & filtered list
   const uniqueCourses = useMemo(() => {
     const set = new Set(
       students.map((s) => (s.course || "").trim().toLowerCase()).filter(Boolean)
@@ -211,13 +208,8 @@ function App() {
 
   return (
     <div className="app-shell">
-      {/* Animated Colorful Background */}
-      <div className="bg-canvas" aria-hidden="true">
-        <div className="orb orb-1" />
-        <div className="orb orb-2" />
-        <div className="orb orb-3" />
-        <div className="orb orb-4" />
-      </div>
+      {/* Subtle Luxury Ambient Background */}
+      <div className="bg-luxury" aria-hidden="true" />
 
       {/* Floating Toast Notification */}
       {toast && (
@@ -235,51 +227,34 @@ function App() {
       {!token ? (
         /* ================= LOGIN VIEW ================= */
         <main className="login-wrapper">
-          <div className="glass-card login-card animate-pop">
-            <div className="brand-badge">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-                <path d="M12 2L2 7l10 5 10-5-10-5z" />
-                <path d="M2 17l10 5 10-5" />
-                <path d="M2 12l10 5 10-5" />
-              </svg>
+          <div className="lux-card login-card animate-fade-up">
+            <div className="crest-mark">
+              <span>S</span>
             </div>
 
-            <h1 className="hero-title">Student Hub</h1>
+            <span className="eyebrow">Executive Portal</span>
+            <h1 className="hero-title">Student Registry</h1>
             <p className="hero-subtitle">
-              JWT-Protected Student Management Portal
+              Authenticate with your credentials to access protected records.
             </p>
 
             <form onSubmit={handleLogin} className="login-form">
               <div className="input-group">
                 <label htmlFor="username">Username</label>
-                <div className="input-wrap">
-                  <span className="input-icon">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                      <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-                      <circle cx="12" cy="7" r="4" />
-                    </svg>
-                  </span>
-                  <input
-                    id="username"
-                    type="text"
-                    placeholder="Enter username"
-                    value={username}
-                    onChange={(e) => setUsername(e.target.value)}
-                    required
-                    autoComplete="username"
-                  />
-                </div>
+                <input
+                  id="username"
+                  type="text"
+                  placeholder="Enter username"
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                  required
+                  autoComplete="username"
+                />
               </div>
 
               <div className="input-group">
                 <label htmlFor="password">Password</label>
                 <div className="input-wrap">
-                  <span className="input-icon">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                      <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
-                      <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-                    </svg>
-                  </span>
                   <input
                     id="password"
                     type={showPassword ? "text" : "password"}
@@ -293,7 +268,6 @@ function App() {
                     type="button"
                     className="eye-btn"
                     onClick={() => setShowPassword((prev) => !prev)}
-                    aria-label={showPassword ? "Hide password" : "Show password"}
                   >
                     {showPassword ? "Hide" : "Show"}
                   </button>
@@ -302,22 +276,22 @@ function App() {
 
               <button
                 type="submit"
-                className="btn-primary btn-glow"
+                className="btn-gold"
                 disabled={loadingLogin}
               >
                 {loadingLogin ? (
                   <span className="btn-loading">
                     <span className="spinner" />
-                    {wakingServer ? "Waking up server..." : "Signing in..."}
+                    {wakingServer ? "Waking server..." : "Authenticating..."}
                   </span>
                 ) : (
-                  "Sign In to Dashboard"
+                  "Sign In"
                 )}
               </button>
 
               {wakingServer && (
                 <p className="wake-hint">
-                  Render free server is spinning up—this takes ~30 seconds on first visit.
+                  Initializing Render server—this takes ~30 seconds on first visit.
                 </p>
               )}
             </form>
@@ -327,118 +301,118 @@ function App() {
         /* ================= DASHBOARD VIEW ================= */
         <main className="dashboard-wrapper">
           {/* Top Navigation Bar */}
-          <header className="glass-card topbar animate-slide-down">
+          <header className="lux-card topbar animate-fade-down">
             <div className="topbar-left">
-              <div className="brand-badge small">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-                  <path d="M12 2L2 7l10 5 10-5-10-5z" />
-                  <path d="M2 17l10 5 10-5" />
-                  <path d="M2 12l10 5 10-5" />
-                </svg>
+              <div
+                className="crest-mark"
+                style={{ width: 46, height: 46, margin: 0, fontSize: "1.3rem" }}
+              >
+                <span>S</span>
               </div>
               <div>
-                <h1 className="topbar-title">Student Hub</h1>
-                <span className="topbar-sub">Secure JWT Dashboard</span>
+                <span className="eyebrow small">Academic Administration</span>
+                <h1 className="topbar-title">Student Registry</h1>
               </div>
             </div>
 
             <div className="topbar-actions">
               <button
                 type="button"
-                className="btn-secondary"
+                className="btn-outline"
                 onClick={() => fetchStudents()}
                 disabled={loadingStudents}
               >
                 <span className={`refresh-icon ${loadingStudents ? "spin" : ""}`}>
                   ↻
                 </span>
-                Refresh
+                Sync
               </button>
-              <button type="button" className="btn-danger-soft" onClick={logout}>
-                Logout
+              <button type="button" className="btn-ghost-danger" onClick={logout}>
+                Sign Out
               </button>
             </div>
           </header>
 
-          {/* Colorful Stats Row */}
+          {/* Executive Metrics Row */}
           <section className="stats-grid">
-            <div className="stat-card stat-purple animate-pop" style={{ animationDelay: "0.05s" }}>
-              <span className="stat-label">Total Students</span>
+            <div className="lux-card stat-card animate-fade-up" style={{ animationDelay: "0.05s" }}>
+              <span className="stat-label">Total Enrolled</span>
               <strong className="stat-value">{students.length}</strong>
-              <span className="stat-pill">Live Records</span>
+              <span className="stat-sub">Verified student profiles</span>
             </div>
 
-            <div className="stat-card stat-cyan animate-pop" style={{ animationDelay: "0.12s" }}>
-              <span className="stat-label">Active Courses</span>
+            <div className="lux-card stat-card animate-fade-up" style={{ animationDelay: "0.12s" }}>
+              <span className="stat-label">Active Disciplines</span>
               <strong className="stat-value">{uniqueCourses}</strong>
-              <span className="stat-pill">Enrolled Tracks</span>
+              <span className="stat-sub">Distinct academic courses</span>
             </div>
 
-            <div className="stat-card stat-pink animate-pop" style={{ animationDelay: "0.19s" }}>
-              <span className="stat-label">Auth Security</span>
+            <div className="lux-card stat-card animate-fade-up" style={{ animationDelay: "0.19s" }}>
+              <span className="stat-label">Security Status</span>
               <strong className="stat-value stat-status">
-                <span className="pulse-dot" /> JWT Active
+                <span className="gold-dot" /> Encrypted
               </strong>
-              <span className="stat-pill">Bearer Token</span>
+              <span className="stat-sub">JWT Bearer Session Active</span>
             </div>
           </section>
 
-          {/* Add Student Card */}
-          <section className="glass-card panel animate-pop" style={{ animationDelay: "0.22s" }}>
+          {/* Add Student Panel */}
+          <section className="lux-card panel animate-fade-up" style={{ animationDelay: "0.22s" }}>
             <div className="panel-header">
-              <h2>Add New Student</h2>
-              <span className="panel-tag">Instant Sync</span>
+              <div>
+                <h2 className="luxury-heading sm">Register New Student</h2>
+                <p className="panel-desc">
+                  Duplicate name and course combinations are automatically prevented.
+                </p>
+              </div>
+              <span className="gold-badge">Unique Validation</span>
             </div>
 
             <form onSubmit={addStudent} className="add-grid">
               <input
                 type="text"
-                placeholder="Student Full Name (e.g., Aarav Sharma)"
+                placeholder="Full Name"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 required
               />
               <input
                 type="text"
-                placeholder="Course (e.g., Computer Science)"
+                placeholder="Course / Discipline"
                 value={course}
                 onChange={(e) => setCourse(e.target.value)}
                 required
               />
               <button
                 type="submit"
-                className="btn-primary btn-glow"
+                className="btn-gold"
                 disabled={addingStudent}
               >
                 {addingStudent ? (
                   <span className="btn-loading">
-                    <span className="spinner" /> Adding...
+                    <span className="spinner" /> Saving...
                   </span>
                 ) : (
-                  "+ Add Student"
+                  "Add Record"
                 )}
               </button>
             </form>
           </section>
 
-          {/* Student List Card */}
-          <section className="glass-card panel animate-pop" style={{ animationDelay: "0.28s" }}>
+          {/* Student Directory Panel */}
+          <section className="lux-card panel animate-fade-up" style={{ animationDelay: "0.28s" }}>
             <div className="panel-header list-header">
               <div>
-                <h2>Student Directory</h2>
+                <h2 className="luxury-heading sm">Student Directory</h2>
                 <p className="panel-desc">
-                  Showing {filteredStudents.length} of {students.length} students
+                  Displaying {filteredStudents.length} of {students.length} records
                 </p>
               </div>
 
               <div className="search-wrap">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <circle cx="11" cy="11" r="8" />
-                  <line x1="21" y1="21" x2="16.65" y2="16.65" />
-                </svg>
                 <input
                   type="text"
-                  placeholder="Search name, course, or ID..."
+                  placeholder="Search by name, course, or ID..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                 />
@@ -447,57 +421,47 @@ function App() {
 
             {loadingStudents && students.length === 0 ? (
               <div className="empty-state">
-                <div className="spinner dark" />
-                <p>Loading student records...</p>
+                <div className="spinner gold" />
+                <p>Retrieving registry records...</p>
               </div>
             ) : filteredStudents.length === 0 ? (
               <div className="empty-state">
-                <div className="empty-icon">🎓</div>
-                <h3>
+                <h3 className="luxury-heading xs">
                   {students.length === 0
-                    ? "No students yet"
-                    : "No matching students"}
+                    ? "Registry is Empty"
+                    : "No Matching Records"}
                 </h3>
                 <p>
                   {students.length === 0
-                    ? "Add your first student using the form above."
-                    : "Try a different search keyword."}
+                    ? "Use the registration form above to add your first student."
+                    : "Refine your search query to locate a student."}
                 </p>
               </div>
             ) : (
               <div className="table-scroll">
-                <table className="modern-table">
+                <table className="lux-table">
                   <thead>
                     <tr>
                       <th>ID</th>
-                      <th>Student</th>
-                      <th>Course</th>
+                      <th>Student Name</th>
+                      <th>Discipline</th>
                       <th className="align-right">Action</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {filteredStudents.map((student, index) => (
-                      <tr
-                        key={student.id}
-                        className="student-row"
-                        style={{ animationDelay: `${Math.min(index * 0.04, 0.4)}s` }}
-                      >
+                    {filteredStudents.map((student) => (
+                      <tr key={student.id} className="student-row">
                         <td>
                           <span className="id-chip">#{student.id}</span>
                         </td>
                         <td>
                           <div className="student-cell">
-                            <span
-                              className="avatar"
-                              style={{ background: getAvatarGradient(student.name) }}
-                            >
-                              {getInitials(student.name)}
-                            </span>
+                            <span className="avatar">{getInitials(student.name)}</span>
                             <span className="student-name">{student.name}</span>
                           </div>
                         </td>
                         <td>
-                          <span className="course-badge">{student.course}</span>
+                          <span className="course-pill">{student.course}</span>
                         </td>
                         <td className="align-right">
                           <button
@@ -506,7 +470,7 @@ function App() {
                             onClick={() => deleteStudent(student.id)}
                             disabled={deletingId === student.id}
                           >
-                            {deletingId === student.id ? "Removing..." : "Delete"}
+                            {deletingId === student.id ? "Removing..." : "Remove"}
                           </button>
                         </td>
                       </tr>
